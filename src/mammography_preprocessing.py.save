@@ -1,0 +1,97 @@
+code .import pandas as pd
+from pathlib import Path
+
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.pipeline import Pipeline
+
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+DATA_DIR = BASE_DIR / "data" / "cbis_ddsm" / "cleaned"
+OUTPUT_DIR = BASE_DIR / "data" / "cbis_ddsm" / "processed"
+
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def prepare_dataset(dataset_type):
+    if dataset_type == "mass":
+        features = [
+            "breast_density",
+            "assessment",
+            "subtlety",
+            "mass shape",
+            "mass margins"
+        ]
+    else:
+        features = [
+            "breast_density",
+            "assessment",
+            "subtlety",
+            "calc type",
+            "calc distribution"
+        ]
+
+    numerical_features = [
+        "breast_density",
+        "assessment",
+        "subtlety"
+    ]
+
+    categorical_features = features[3:]
+
+    train_file = DATA_DIR / f"{dataset_type}_case_description_train_set.csv"
+    test_file = DATA_DIR / f"{dataset_type}_case_description_test_set.csv"
+
+    train_df = pd.read_csv(train_file)
+    test_df = pd.read_csv(test_file)
+
+    X_train = train_df[features]
+    X_test = test_df[features]
+
+    y_train = train_df["label"]
+    y_test = test_df["label"]
+
+    numerical_pipeline = Pipeline([
+        ("imputer", SimpleImputer(strategy="median")),
+        ("scaler", StandardScaler())
+    ])
+
+    categorical_pipeline = Pipeline([
+        ("imputer", SimpleImputer(strategy="most_frequent")),
+        ("encoder", OneHotEncoder(handle_unknown="ignore"))
+    ])
+
+    preprocessor = ColumnTransformer([
+        ("num", numerical_pipeline, numerical_features),
+        ("cat", categorical_pipeline, categorical_features)
+    ])
+
+    X_train_processed = preprocessor.fit_transform(X_train)
+    X_test_processed = preprocessor.transform(X_test)
+
+    pd.DataFrame(X_train_processed.toarray()
+                 if hasattr(X_train_processed, "toarray")
+                 else X_train_processed
+                 ).assign(label=y_train.reset_index(drop=True)).to_csv(
+                     OUTPUT_DIR / f"{dataset_type}_train.csv", index=False
+                 )
+
+    pd.DataFrame(X_test_processed.toarray()
+                 if hasattr(X_test_processed, "toarray")
+                 else X_test_processed
+                 ).assign(label=y_test.reset_index(drop=True)).to_csv(
+                     OUTPUT_DIR / f"{dataset_type}_test.csv", index=False
+                 )
+
+    print(f"\n{dataset_type.upper()} DATASET")
+    print("Training shape:", X_train_processed.shape)
+    print("Testing shape:", X_test_processed.shape)
+    print("Training labels:", y_train.value_counts().to_dict())
+    print("Testing labels:", y_test.value_counts().to_dict())
+
+
+if __name__ == "__main__":
+    prepare_dataset("mass")
+    prepare_dataset("calc")
+
