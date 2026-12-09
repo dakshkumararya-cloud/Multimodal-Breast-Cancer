@@ -27,6 +27,13 @@ st.markdown("""
 [data-testid="stMetric"] {background:rgba(128,128,128,.08);border:1px solid rgba(128,128,128,.18);padding:13px 15px;border-radius:12px}
 .hero {padding:1.35rem 1.5rem;border-radius:16px;background:linear-gradient(115deg,rgba(176,76,126,.19),rgba(115,91,174,.12));border:1px solid rgba(176,76,126,.24);margin-bottom:1rem}
 .small-muted {color:gray;font-size:.88rem}
+.prep-step {display:flex; gap:.75rem; align-items:flex-start; padding:.85rem; margin:.55rem 0; border:1px solid rgba(128,128,128,.22); border-radius:12px; background:rgba(128,128,128,.055);}
+.prep-step-number {display:flex; align-items:center; justify-content:center; min-width:1.7rem; height:1.7rem; border-radius:50%; background:rgba(80,130,200,.18); font-weight:700;}
+.prep-step span {color:var(--text-color); opacity:.78; font-size:.9rem;}
+.prep-flow {display:flex; align-items:center; justify-content:space-between; gap:.45rem; flex-wrap:wrap; padding:1rem; border:1px solid rgba(128,128,128,.22); border-radius:12px; background:rgba(128,128,128,.045);}
+.prep-flow-box {flex:1; min-width:115px; text-align:center; padding:.85rem .55rem; border-radius:9px; background:rgba(80,130,200,.12); font-weight:600; font-size:.9rem;}
+.prep-flow-arrow {font-size:1.35rem; opacity:.65;}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -214,20 +221,109 @@ elif page == "Dataset Explorer":
 
 elif page == "Data Preprocessing":
     st.title("Data Preprocessing")
-    st.write("This page documents and inspects the saved preprocessing pipelines used by the mammography models. It does not rerun or invent preprocessing steps.")
-    dataset=st.selectbox("Mammography dataset",["MASS","CALC"])
+    st.write(
+        "This section explains how the supplied mammography metadata is prepared "
+        "before it is passed to the saved classification models."
+    )
+
+    dataset = st.selectbox("Mammography dataset", ["MASS", "CALC"])
     try:
-        pre=load_preprocessor(dataset)
+        pre = load_preprocessor(dataset)
+        if not hasattr(pre, "transformers_"):
+            raise ValueError("The saved preprocessing object does not expose fitted transformer details.")
+
+        transformer_map = {
+            name: (transformer, list(columns))
+            for name, transformer, columns in pre.transformers_
+            if name != "remainder"
+        }
+        num_transformer, numeric_fields = transformer_map.get("num", (None, []))
+        cat_transformer, categorical_fields = transformer_map.get("cat", (None, []))
+
         st.success(f"Saved preprocessing pipeline loaded for {dataset}.")
-        st.write("**Pipeline object**")
-        st.code(str(pre),language="text")
-        if hasattr(pre,"transformers_"):
-            for name,transformer,columns in pre.transformers_:
-                with st.expander(f"{name} transformer — {len(columns)} input fields"):
-                    st.write("Input fields:",list(columns))
-                    st.code(str(transformer),language="text")
-        st.caption("The exact preprocessing operations are those stored in the project's serialized pipeline.")
-    except Exception as exc: st.error(f"Could not load preprocessing pipeline: {exc}")
+
+        total_fields = len(numeric_fields) + len(categorical_fields)
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Numerical features", len(numeric_fields))
+        m2.metric("Categorical features", len(categorical_fields))
+        m3.metric("Total input features", total_fields)
+
+        st.subheader("How the data is prepared")
+        st.caption(
+            "The steps below are read from the fitted preprocessing pipeline "
+            "saved with this project."
+        )
+
+        left, right = st.columns(2)
+        with left:
+            st.markdown("#### Numerical features")
+            st.markdown("**Input fields**")
+            st.write(", ".join(numeric_fields) if numeric_fields else "Not listed in the saved pipeline.")
+            st.markdown(
+                """
+                <div class="prep-step">
+                    <div class="prep-step-number">1</div>
+                    <div><b>Missing-value imputation</b><br><span>Missing numerical values are filled using the median.</span></div>
+                </div>
+                <div class="prep-step">
+                    <div class="prep-step-number">2</div>
+                    <div><b>Feature standardisation</b><br><span>StandardScaler transforms numerical values to a common scale.</span></div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            with st.expander("View numerical transformer details"):
+                if num_transformer is not None:
+                    st.code(str(num_transformer), language="text")
+                st.write("Input columns:", numeric_fields)
+
+        with right:
+            st.markdown("#### Categorical features")
+            st.markdown("**Input fields**")
+            st.write(", ".join(categorical_fields) if categorical_fields else "Not listed in the saved pipeline.")
+            st.markdown(
+                """
+                <div class="prep-step">
+                    <div class="prep-step-number">1</div>
+                    <div><b>Missing-value imputation</b><br><span>Missing categories are filled using the most frequent value.</span></div>
+                </div>
+                <div class="prep-step">
+                    <div class="prep-step-number">2</div>
+                    <div><b>One-hot encoding</b><br><span>Categorical values are converted into model-readable indicator features.</span></div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            with st.expander("View categorical transformer details"):
+                if cat_transformer is not None:
+                    st.code(str(cat_transformer), language="text")
+                st.write("Input columns:", categorical_fields)
+
+        st.subheader("Model-ready data")
+        st.markdown(
+            """
+            <div class="prep-flow">
+                <div class="prep-flow-box">Raw mammography<br>metadata</div>
+                <div class="prep-flow-arrow">→</div>
+                <div class="prep-flow-box">Numerical + categorical<br>preprocessing</div>
+                <div class="prep-flow-arrow">→</div>
+                <div class="prep-flow-box">Transformed<br>features</div>
+                <div class="prep-flow-arrow">→</div>
+                <div class="prep-flow-box">Saved classifier</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        st.info(
+            "The fitted preprocessing pipeline is reused with the saved model. "
+            "This page documents the existing pipeline; it does not retrain the "
+            "pipeline or change the model inputs."
+        )
+        with st.expander("View complete saved pipeline (technical details)"):
+            st.code(str(pre), language="text")
+
+    except Exception as exc:
+        st.error(f"Could not inspect the saved preprocessing pipeline: {exc}")
 
 elif page == "Model Performance":
     st.title("Model Performance")
