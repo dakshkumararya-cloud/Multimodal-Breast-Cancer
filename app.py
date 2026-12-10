@@ -23,10 +23,94 @@ st.set_page_config(page_title="Breast Cancer AI", page_icon="🎗️", layout="w
 
 st.markdown("""
 <style>
-.block-container {padding-top:1.35rem;padding-bottom:2.5rem}
-[data-testid="stMetric"] {background:rgba(128,128,128,.08);border:1px solid rgba(128,128,128,.18);padding:13px 15px;border-radius:12px}
-.hero {padding:1.35rem 1.5rem;border-radius:16px;background:linear-gradient(115deg,rgba(176,76,126,.19),rgba(115,91,174,.12));border:1px solid rgba(176,76,126,.24);margin-bottom:1rem}
-.small-muted {color:gray;font-size:.88rem}
+:root {
+  --app-bg: #050907;
+  --sidebar-bg: #071a12;
+  --panel-bg: #0b1510;
+  --panel-border: rgba(112, 190, 143, .20);
+  --accent: #68c994;
+  --accent-bright: #8ce0ad;
+  --muted: #9aa99f;
+}
+.stApp, [data-testid="stAppViewContainer"] {
+  background: radial-gradient(ellipse at 75% 100%, rgba(13,74,43,.17), transparent 42%), var(--app-bg);
+  color: #edf4ef;
+}
+[data-testid="stHeader"] { background: rgba(5,9,7,.96); }
+[data-testid="stSidebar"] {
+  background: linear-gradient(180deg, #071a12 0%, #06130d 58%, #040d09 100%);
+  border-right: 1px solid rgba(112,190,143,.20);
+}
+[data-testid="stSidebar"] > div:first-child { background: transparent; }
+[data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2 {
+  color: #f0f7f2; letter-spacing: -.02em;
+}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+  color: #a6b7ac; font-size: .78rem; line-height: 1.45;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] > label { display:none; }
+[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] {
+  gap: .12rem;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+  padding: .12rem .15rem; color: #d5e2d9; font-size: .82rem;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:hover { color: var(--accent-bright); }
+[data-testid="stSidebar"] [data-testid="stRadio"] label[data-checked="true"] {
+  color: #8ce0ad; font-weight: 700;
+}
+[data-testid="stSidebar"] hr { border-color: rgba(112,190,143,.20); }
+[data-testid="stSidebar"] .nav-heading {
+  color: #69d49a; font-size: .69rem; font-weight: 800;
+  letter-spacing: .075em; text-transform: uppercase;
+  margin: .85rem 0 .35rem;
+}
+.block-container { padding-top: 1.55rem; padding-bottom: 2.5rem; max-width: 1500px; }
+h1, h2, h3 { color: #f1f7f3; letter-spacing: -.025em; }
+h2, h3 { margin-top: .8rem; }
+p, li { color: #d4dfd8; }
+[data-testid="stMetric"] {
+  background: linear-gradient(145deg, rgba(19,43,30,.88), rgba(8,20,13,.94));
+  border: 1px solid var(--panel-border); padding: 14px 16px; border-radius: 12px;
+}
+[data-testid="stMetricLabel"] { color: #a8b9ae; }
+[data-testid="stMetricValue"] { color: #e8f5ec; }
+div[data-testid="stVerticalBlockBorderWrapper"] {
+  background: linear-gradient(145deg, rgba(13,29,20,.78), rgba(7,15,10,.88));
+  border: 1px solid var(--panel-border); border-radius: 13px;
+}
+[data-testid="stAlert"] { border-radius: 10px; }
+.stAlert [data-testid="stMarkdownContainer"] p { color: inherit; }
+.stButton > button, [data-testid="stFormSubmitButton"] > button, .stDownloadButton > button {
+  color: #f0fff4; border: 1px solid rgba(116,211,151,.38);
+  border-radius: 8px; font-weight: 650;
+  background: linear-gradient(105deg, #174c31 0%, #247447 48%, #155b36 100%);
+  box-shadow: 0 3px 14px rgba(17,91,51,.18);
+  transition: filter .15s ease, transform .15s ease;
+}
+.stButton > button:hover, [data-testid="stFormSubmitButton"] > button:hover, .stDownloadButton > button:hover {
+  color: white; border-color: #8ce0ad; filter: brightness(1.15); transform: translateY(-1px);
+}
+[data-baseweb="select"] > div, [data-baseweb="input"] > div,
+[data-baseweb="textarea"] > div, [data-baseweb="popover"] {
+  background-color: #17231c; border-color: rgba(151,183,161,.28); border-radius: 7px;
+}
+[data-baseweb="select"] *, [data-baseweb="input"] input { color: #e8f1eb; }
+[data-testid="stDataFrame"], [data-testid="stTable"] {
+  border: 1px solid var(--panel-border); border-radius: 9px; overflow: hidden;
+}
+[data-testid="stTabs"] button { color: #b9c9bf; }
+[data-testid="stTabs"] button[aria-selected="true"] {
+  color: #8ce0ad; border-bottom-color: #68c994;
+}
+.hero {
+  padding: 1.45rem 1.6rem; border-radius: 15px;
+  background: linear-gradient(112deg, rgba(17,75,44,.62), rgba(8,30,19,.78) 55%, rgba(15,52,34,.48));
+  border: 1px solid rgba(104,201,148,.27); margin-bottom: 1rem;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025), 0 10px 35px rgba(0,0,0,.16);
+}
+.hero h1 { color: #f2fbf5; }
+.small-muted { color: var(--muted); font-size: .88rem; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -147,25 +231,34 @@ def show_dataset_summary(df, label):
     c.metric("Missing cells", f"{int(df.isna().sum().sum()):,}")
     st.dataframe(df.head(20), use_container_width=True, hide_index=True)
 
-# Simple, single-list navigation — no nested page groups
-st.sidebar.title("🎗️ Breast Cancer AI")
-st.sidebar.caption("Research and educational application")
-PAGES = [
-    "Project Overview",
-    "Dataset Explorer",
-    "Data Preprocessing",
-    "Model Performance",
-    "Model Comparison",
-    "Confusion Matrices & ROC",
-    "Model Validation",
-    "Interactive Prediction",
-    "FNA Dataset Analysis",
-    "Results & Downloads",
-    "Methodology & About",
+# Sidebar navigation styled to match the original dark-green reference.
+st.sidebar.title("Breast Cancer\\nClassification")
+st.sidebar.caption("Student research prototype · CBIS-DDSM and WDBC")
+
+def sidebar_section(heading, options, key):
+    st.sidebar.markdown(f'<div class="nav-heading">{heading}</div>', unsafe_allow_html=True)
+    return st.sidebar.radio(heading, options, key=key, label_visibility="collapsed")
+
+NAV_GROUPS = [
+    ("PROJECT & DATA", ["Project Overview", "Dataset Explorer", "Data Preprocessing"], "nav_project"),
+    ("MODEL EVALUATION", ["Model Performance", "Model Comparison", "Confusion Matrices & ROC", "Model Validation", "Interactive Prediction"], "nav_models"),
+    ("EXPLORATORY ANALYSIS", ["FNA Dataset Analysis"], "nav_fna"),
+    ("METHODOLOGY & RESOURCES", ["Methodology & About", "Results & Downloads"], "nav_resources"),
 ]
-page = st.sidebar.radio("Navigate", PAGES)
+for heading, options, key in NAV_GROUPS:
+    selected_page = sidebar_section(heading, options, key)
+    if selected_page:
+        page = selected_page
+# Keep a single active page across Streamlit reruns when a different section is selected.
+if "active_page" not in st.session_state:
+    st.session_state.active_page = "Project Overview"
+for heading, options, key in NAV_GROUPS:
+    if key in st.session_state and st.session_state[key]:
+        st.session_state.active_page = st.session_state[key]
+page = st.session_state.active_page
+
 st.sidebar.divider()
-st.sidebar.caption("Educational/research prototype only. Not a medical device. Do not use for diagnosis or treatment decisions.")
+st.sidebar.caption("For academic and research use only. This prototype is not a medical device and must not be used for screening, diagnosis or treatment decisions.")
 
 if page == "Project Overview":
     st.markdown('<div class="hero"><h1>🎗️ Breast Cancer Classification</h1><p>Machine-learning analysis of mammography metadata, accompanied by an FNA-derived breast-cancer dataset for exploration.</p></div>', unsafe_allow_html=True)
