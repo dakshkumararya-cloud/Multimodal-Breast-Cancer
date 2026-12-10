@@ -135,6 +135,12 @@ def train_data(dataset):
 def test_data(dataset):
     return read_csv(CLEANED_DIR / DATASET_CONFIG[dataset]["test"])
 
+def processed_split_data(dataset, split):
+    """Load the exact model-ready split used by src/train_models.py."""
+    if split not in {"train", "test"}:
+        raise ValueError("split must be 'train' or 'test'")
+    return read_csv(PROCESSED_DIR / f"{DATASET_CONFIG[dataset]['slug']}_{split}.csv")
+
 def metric_pct(v):
     return f"{v:.1%}" if pd.notna(v) else "N/A"
 
@@ -146,15 +152,12 @@ def model_input_frame(df, dataset):
     return df[features].copy()
 
 def validation_output(dataset, model_label):
-    df = test_data(dataset)
+    # Evaluate on the same already-transformed test split used by the training script.
+    df = processed_split_data(dataset, "test")
     if df.empty or "label" not in df:
-        raise ValueError(f"Test data for {dataset} is missing.")
-    pre = load_preprocessor(dataset)
+        raise ValueError(f"Processed test data for {dataset} is missing.")
     model = load_model(dataset, model_label)
-    X = model_input_frame(df, dataset)
-    Xp = pre.transform(X)
-    if hasattr(Xp, "toarray"):
-        Xp = Xp.toarray()
+    Xp = df.drop(columns=["label"])
     y = pd.to_numeric(df["label"], errors="coerce").astype(int).to_numpy()
     pred = model.predict(Xp)
     cm = confusion_matrix(y, pred, labels=[0,1])
@@ -213,14 +216,20 @@ st.sidebar.caption(
 if page == "Project Overview":
     st.markdown('<div class="hero"><h1>🎗️ Breast Cancer Classification</h1><p>Machine-learning analysis of mammography metadata, accompanied by an FNA-derived breast-cancer dataset for exploration.</p></div>', unsafe_allow_html=True)
     st.write("Explore the datasets, inspect preprocessing, compare saved classifiers, review test-set validation and run an experimental mammography prediction.")
-    mass_train, mass_test = train_data("MASS"), test_data("MASS")
-    calc_train, calc_test = train_data("CALC"), test_data("CALC")
+    mass_train, mass_test = processed_split_data("MASS", "train"), processed_split_data("MASS", "test")
+    calc_train, calc_test = processed_split_data("CALC", "train"), processed_split_data("CALC", "test")
+    mass_raw = len(train_data("MASS")) + len(test_data("MASS"))
+    calc_raw = len(train_data("CALC")) + len(test_data("CALC"))
     fna, results = load_fna(), load_results()
     cols = st.columns(4)
-    cols[0].metric("MASS records",f"{len(mass_train)+len(mass_test):,}")
-    cols[1].metric("CALC records",f"{len(calc_train)+len(calc_test):,}")
+    cols[0].metric("MASS model-ready records",f"{len(mass_train)+len(mass_test):,}")
+    cols[1].metric("CALC model-ready records",f"{len(calc_train)+len(calc_test):,}")
     cols[2].metric("WDBC / FNA records",f"{len(fna):,}")
     cols[3].metric("Saved mammography models",f"{len(results):,}")
+    st.caption(
+        f"Raw cleaned source tables contain {mass_raw:,} MASS and {calc_raw:,} CALC view-level rows. "
+        "Model-ready counts refer to processed train/test records used by the saved classifiers."
+    )
     st.subheader("Project components")
     left,right=st.columns(2)
     with left:
@@ -228,7 +237,7 @@ if page == "Project Overview":
         st.write("• MASS: mass findings\n\n• CALC: calcification findings\n\n• Five classifiers per dataset\n\n• Ten saved models and two preprocessing pipelines")
     with right:
         st.markdown("**Fine-needle aspiration — WDBC**")
-        st.write("• 569 records\n\n• 30 numeric cell-nucleus measurements\n\n• Benign and malignant labels\n\n• Exploratory analysis only; no saved FNA classifier")
+        st.write("• 569 records\n\n• 30 numeric cell-nucleus measurements\n\n• 357 benign and 212 malignant records\n\n• Exploratory analysis only; no saved FNA classifier")
     st.info("The mammography and FNA workflows are separate. No fused model combining both modalities is included in the supplied project.")
     st.subheader("Quick navigation")
     st.write("Use **Model Validation** to calculate test-set metrics from the saved models, **Interactive Prediction** to test mammography metadata, and **Dataset Explorer** to inspect all three datasets.")
@@ -240,7 +249,12 @@ elif page == "Dataset Explorer":
         key=dataset
         tr,te=train_data(key),test_data(key)
         st.subheader(f"{key} — {DATASET_CONFIG[key]['description']}")
-        a,b,c=st.columns(3); a.metric("Training records",f"{len(tr):,}"); b.metric("Test records",f"{len(te):,}"); c.metric("Total records",f"{len(tr)+len(te):,}")
+        a,b,c=st.columns(3); a.metric("Raw training rows",f"{len(tr):,}"); b.metric("Raw test rows",f"{len(te):,}"); c.metric("Total raw rows",f"{len(tr)+len(te):,}")
+        model_train, model_test = processed_split_data(key, "train"), processed_split_data(key, "test")
+        st.caption(
+            f"Model-ready records used by saved classifiers: {len(model_train):,} training and "
+            f"{len(model_test):,} test records. Raw source tables above are view-level records."
+        )
         st.markdown("**Training data preview**"); show_dataset_summary(tr,key+" training")
         st.markdown("**Test data preview**"); show_dataset_summary(te,key+" test")
         if not tr.empty:
@@ -406,8 +420,8 @@ elif page == "Model Evaluation":
 
     with test_tab:
         st.caption(
-            "This reruns prediction using the saved classifier and its matching saved "
-            "preprocessing pipeline on the supplied test partition."
+            "This reruns prediction using the saved classifier on the already-transformed "
+            "model-ready test partition used by the training script and stored benchmark."
         )
         st.warning(
             "This is internal held-out test-set evaluation, not independent or external clinical validation."
@@ -417,7 +431,7 @@ elif page == "Model Evaluation":
         if st.button("Run test-set evaluation", type="primary", key="run_test_eval"):
             try:
                 metrics, cm, roc, n = validation_output(dataset, model_label)
-                st.success(f"Evaluation completed on {n:,} supplied test records.")
+                st.success(f"Evaluation completed on {n:,} model-ready held-out test records.")
                 cols = st.columns(len(metrics))
                 for col, (name, value) in zip(cols, metrics.items()):
                     col.metric(name, metric_pct(value))
@@ -487,36 +501,6 @@ elif page == "Interactive Prediction":
                     st.progress(malignant)
                     st.caption("Probabilities are model outputs and are not calibrated clinical risk estimates.")
     except Exception as exc: st.error(f"Prediction components could not be loaded: {exc}")
-
-elif page == "Model Comparison":
-    st.title("Side-by-side Model Comparison")
-    results=load_results()
-    if results.empty: st.error("No stored model comparison results found."); st.stop()
-    dataset=st.selectbox("Dataset",["MASS","CALC"])
-    subset=results[results["Dataset"]==dataset].copy()
-    metric=st.selectbox("Ranking metric",["Accuracy","Precision","Recall","F1 Score","ROC AUC"])
-    subset=subset.sort_values(metric,ascending=False)
-    st.dataframe(subset.assign(**{metric:subset[metric].map(metric_pct)}),use_container_width=True,hide_index=True)
-    st.subheader(f"{metric} by classifier")
-    st.bar_chart(subset.set_index("Model")[[metric]])
-    st.caption("Comparison is limited to the stored metrics provided with the project.")
-
-elif page == "Confusion Matrices & ROC":
-    st.title("Confusion Matrices & ROC")
-    st.write("Choose a dataset and classifier to generate diagnostic evaluation plots from the supplied test partition.")
-    dataset=st.selectbox("Dataset",["MASS","CALC"])
-    model_label=st.selectbox("Classifier",list(MODEL_FILES))
-    if st.button("Generate evaluation plots",type="primary"):
-        try:
-            metrics,cm,roc,n=validation_output(dataset,model_label)
-            st.subheader(f"{dataset} — {model_label}")
-            st.dataframe(pd.DataFrame(cm,index=["Actual 0","Actual 1"],columns=["Predicted 0","Predicted 1"]),use_container_width=True)
-            if not roc.empty:
-                st.line_chart(roc.set_index("False positive rate"))
-                st.metric("ROC AUC",metric_pct(metrics["ROC AUC"]))
-            else: st.info("This saved model does not expose a score suitable for ROC plotting.")
-            st.caption(f"Generated from {n:,} held-out test records. Not external clinical validation.")
-        except Exception as exc: st.error(f"Could not generate plots: {exc}")
 
 elif page == "WDBC / FNA Analysis":
     st.title("WDBC / FNA Analysis")
@@ -622,7 +606,7 @@ elif page == "Methodology & Limitations":
     5. Use the saved model and matching preprocessor for interactive metadata prediction.
     """)
     st.subheader("WDBC / FNA workflow")
-    st.write("The WDBC file contains 569 records, 30 numeric features, an identifier and a benign/malignant label. It is used for data exploration and descriptive analysis only.")
+    st.write("The WDBC file contains 569 records, 30 numeric features, an identifier and a benign/malignant label (357 benign and 212 malignant). It is used for data exploration and descriptive analysis only.")
     st.subheader("Scope and limitations")
     st.warning("The project contains separate mammography and FNA workflows. It does not include a trained FNA classifier, a patient-level multimodal fusion model, external clinical validation, or a clinical decision-support system.")
     st.subheader("Algorithms")
