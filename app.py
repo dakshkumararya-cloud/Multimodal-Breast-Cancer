@@ -147,18 +147,27 @@ def show_dataset_summary(df, label):
     c.metric("Missing cells", f"{int(df.isna().sum().sum()):,}")
     st.dataframe(df.head(20), use_container_width=True, hide_index=True)
 
-# Sidebar
+# Sidebar — grouped navigation to keep the interface compact
 st.sidebar.title("🎗️ Breast Cancer AI")
 st.sidebar.caption("Research and educational application")
-st.sidebar.markdown("**PROJECT**")
-project_pages = ["Project Overview","Dataset Explorer","Data Preprocessing"]
-st.sidebar.markdown("**MACHINE LEARNING**")
-ml_pages = ["Model Performance","Model Validation","Interactive Prediction","Model Comparison"]
-st.sidebar.markdown("**ANALYSIS**")
-analysis_pages = ["Confusion Matrices & ROC","FNA Dataset Analysis","Results & Downloads"]
-st.sidebar.markdown("**INFORMATION**")
-info_pages = ["Methodology & About"]
-page = st.sidebar.radio("Navigate", project_pages + ml_pages + analysis_pages + info_pages, label_visibility="collapsed")
+
+NAV_GROUPS = {
+    "Project": ["Project Overview", "Dataset Explorer", "Data Preprocessing"],
+    "Model Evaluation": ["Model Performance", "Model Comparison", "Confusion Matrices & ROC", "Model Validation"],
+    "Prediction": ["Interactive Prediction"],
+    "FNA Analysis": ["FNA Dataset Analysis"],
+    "Resources": ["Results & Downloads", "Methodology & About"],
+}
+group = st.sidebar.radio(
+    "Sections",
+    list(NAV_GROUPS.keys()),
+    label_visibility="collapsed",
+)
+page = st.sidebar.radio(
+    "Pages",
+    NAV_GROUPS[group],
+    label_visibility="visible",
+)
 st.sidebar.divider()
 st.sidebar.caption("Educational/research prototype only. Not a medical device. Do not use for diagnosis or treatment decisions.")
 
