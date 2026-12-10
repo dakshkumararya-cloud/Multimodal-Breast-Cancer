@@ -235,9 +235,15 @@ def show_dataset_summary(df, label):
 st.sidebar.title("Breast Cancer\\nClassification")
 st.sidebar.caption("Student research prototype · CBIS-DDSM and WDBC")
 
+def set_active_page(key):
+    st.session_state.active_page = st.session_state[key]
+
 def sidebar_section(heading, options, key):
     st.sidebar.markdown(f'<div class="nav-heading">{heading}</div>', unsafe_allow_html=True)
-    return st.sidebar.radio(heading, options, key=key, label_visibility="collapsed")
+    st.sidebar.radio(
+        heading, options, key=key, label_visibility="collapsed",
+        on_change=set_active_page, args=(key,)
+    )
 
 NAV_GROUPS = [
     ("PROJECT & DATA", ["Project Overview", "Dataset Explorer", "Data Preprocessing"], "nav_project"),
@@ -245,16 +251,10 @@ NAV_GROUPS = [
     ("EXPLORATORY ANALYSIS", ["FNA Dataset Analysis"], "nav_fna"),
     ("METHODOLOGY & RESOURCES", ["Methodology & About", "Results & Downloads"], "nav_resources"),
 ]
-for heading, options, key in NAV_GROUPS:
-    selected_page = sidebar_section(heading, options, key)
-    if selected_page:
-        page = selected_page
-# Keep a single active page across Streamlit reruns when a different section is selected.
 if "active_page" not in st.session_state:
     st.session_state.active_page = "Project Overview"
 for heading, options, key in NAV_GROUPS:
-    if key in st.session_state and st.session_state[key]:
-        st.session_state.active_page = st.session_state[key]
+    sidebar_section(heading, options, key)
 page = st.session_state.active_page
 
 st.sidebar.divider()
