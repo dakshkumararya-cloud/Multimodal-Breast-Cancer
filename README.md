@@ -1,25 +1,25 @@
-# Breast Cancer AI — Expanded Streamlit Application
+# Breast Cancer AI — Streamlit Application
 
 This package expands the original research/educational Streamlit interface while retaining the supplied project assets and trained mammography models.
 
 ## Navigation
+The current application has eight sidebar pages:
 - Project Overview
-- Dataset Explorer (MASS, CALC and WDBC/FNA)
+- Dataset Explorer
 - Data Preprocessing
-- Model Performance
-- Model Validation (recalculates metrics on the supplied held-out MASS/CALC test partitions)
+- Model Evaluation (stored benchmark and held-out test evaluation tabs)
 - Interactive Prediction (MASS/CALC metadata only)
-- Model Comparison
-- Confusion Matrices & ROC
-- FNA Dataset Analysis (exploration only)
-- Results & Downloads
-- Methodology & About
+- WDBC / FNA Analysis (descriptive exploration only)
+- Methodology & Limitations
+- Downloads & Resources
 
 ## Project scope
 - MASS and CALC: five saved classifiers per dataset, ten saved mammography models in total.
 - WDBC/FNA: 569 records and 30 numeric features, for exploratory analysis only.
 - No trained WDBC/FNA classifier or combined mammography + FNA fusion model is included.
-- Validation panels use the supplied held-out test partitions. This is not external clinical validation.
+- The saved classifiers were trained on the processed model-ready splits in `data/cbis_ddsm/processed/`. Held-out evaluation in the app uses those same processed test splits, so it is comparable with the training script's stored benchmark outputs.
+- The cleaned MASS/CALC CSVs are raw view-level source tables and can contain more rows than the model-ready splits. The app labels these counts separately.
+- This is not external clinical validation.
 
 ## Run locally
 Install the packages in `requirements.txt`, then run:
