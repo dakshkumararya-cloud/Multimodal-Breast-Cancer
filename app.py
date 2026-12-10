@@ -23,36 +23,51 @@ st.set_page_config(page_title="Breast Cancer AI", page_icon="🎗️", layout="w
 
 st.markdown("""
 <style>
-:root {--lab-ink:#20364d;--lab-blue:#397fb8;--lab-blue-dark:#286796;}
-.stApp,[data-testid="stAppViewContainer"]{background:#f7fafd;color:var(--lab-ink);}
-[data-testid="stHeader"]{background:rgba(247,250,253,.92);}
-[data-testid="stSidebar"]{background:#eaf3fb;border-right:1px solid #d7e4f0;}
-[data-testid="stSidebar"] *{color:#29445e;}
-[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] strong{color:#397fb8;letter-spacing:.055em;font-size:.78rem;}
-.block-container{padding-top:1.65rem;padding-bottom:2.7rem;max-width:1450px;}
-h1,h2,h3,h4{color:#20364d!important;letter-spacing:-.018em;}
-p,li,label,.stCaption{color:#405970;}
-[data-testid="stMetric"]{background:#fff;border:1px solid #d7e4f0;padding:14px 16px;border-radius:11px;box-shadow:0 2px 8px rgba(39,78,112,.045);}
-[data-testid="stMetricLabel"]{color:#607b94!important;}
-[data-testid="stMetricValue"]{color:#244d70!important;}
-.hero{padding:1.55rem 1.7rem;border-radius:13px;background:linear-gradient(110deg,#e5f1fb 0%,#f5f9fd 72%);border:1px solid #d3e4f3;border-left:5px solid #6ca6d2;margin-bottom:1.1rem;}
-.hero h1{color:#244d70!important}.hero p{color:#526f88!important;margin-bottom:.15rem;}
-.small-muted{color:#647d93;font-size:.88rem}
-.stButton>button,[data-testid="stFormSubmitButton"] button{background:#397fb8;color:#fff;border:1px solid #397fb8;border-radius:8px;font-weight:600;}
-.stButton>button:hover,[data-testid="stFormSubmitButton"] button:hover{background:#286796;border-color:#286796;color:#fff;}
-[data-baseweb="select"]>div,[data-baseweb="input"]>div{background:#fff;border-color:#cbdceb;border-radius:8px;}
-[data-testid="stDataFrame"],[data-testid="stTable"]{border:1px solid #d7e4f0;border-radius:9px;overflow:hidden;}
-[data-testid="stAlert"]{border-radius:9px;}
-[data-baseweb="tab-list"]{gap:.35rem;}
-button[role="tab"]{color:#4d6982;}
-button[role="tab"][aria-selected="true"]{color:#286796;border-bottom-color:#397fb8;}
-.prep-step{display:flex;gap:.75rem;align-items:flex-start;padding:.9rem;margin:.6rem 0;border:1px solid #d7e4f0;border-radius:10px;background:#fff;}
-.prep-step-number{display:flex;align-items:center;justify-content:center;min-width:1.7rem;height:1.7rem;border-radius:50%;background:#e3f0fb;color:#286796;font-weight:700;}
-.prep-step span{color:#58728a;font-size:.9rem;}
-.prep-flow{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap;padding:1rem;border:1px solid #d7e4f0;border-radius:11px;background:#fff;}
-.prep-flow-box{flex:1;min-width:115px;text-align:center;padding:.85rem .55rem;border-radius:8px;background:#eaf3fb;color:#294d6d;font-weight:600;font-size:.9rem;}
-.prep-flow-arrow{font-size:1.35rem;color:#6a91b3;}
-hr{border-color:#dbe6f0!important;}
+:root {
+  --lab-bg:#1b201d;
+  --lab-panel:#242b26;
+  --lab-panel-soft:#202722;
+  --lab-border:#39443d;
+  --lab-text:#e6eee8;
+  --lab-muted:#a7b5aa;
+  --lab-green:#55ad7b;
+  --lab-green-dark:#367e58;
+}
+.stApp,[data-testid="stAppViewContainer"]{background:var(--lab-bg);color:var(--lab-text);}
+[data-testid="stHeader"]{background:rgba(27,32,29,.94);}
+[data-testid="stSidebar"]{background:#202722;border-right:1px solid #354039;}
+[data-testid="stSidebar"] *{color:#dce7df;}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] strong{color:#73c493;letter-spacing:.055em;font-size:.78rem;}
+.block-container{padding-top:1.55rem;padding-bottom:2.6rem;max-width:1450px;}
+h1,h2,h3,h4{color:#edf4ef!important;letter-spacing:-.012em;}
+p,li,label,.stCaption{color:#c3cec6;}
+[data-testid="stMetric"]{background:#242b26;border:1px solid #39443d;padding:14px 16px;border-radius:10px;box-shadow:none;}
+[data-testid="stMetricLabel"]{color:#a7b5aa!important;}
+[data-testid="stMetricValue"]{color:#e8f2eb!important;}
+.hero{padding:1.45rem 1.6rem;border-radius:12px;background:#242d27;border:1px solid #3b5142;border-left:4px solid #55ad7b;margin-bottom:1.1rem;}
+.hero h1{color:#eff6f0!important}.hero p{color:#b9c9bd!important;margin-bottom:.15rem;}
+.small-muted{color:#a7b5aa;font-size:.88rem}
+.stButton>button,[data-testid="stFormSubmitButton"] button{background:#367e58;color:#fff;border:1px solid #438f65;border-radius:7px;font-weight:600;}
+.stButton>button:hover,[data-testid="stFormSubmitButton"] button:hover{background:#286744;border-color:#55ad7b;color:#fff;}
+button:focus,[data-baseweb="radio"] input:focus-visible{outline-color:#65bd88!important;}
+[data-baseweb="select"]>div,[data-baseweb="input"]>div{background:#242b26;border-color:#46534a;border-radius:7px;color:#e6eee8;}
+[data-baseweb="popover"],[data-baseweb="menu"]{background:#242b26;color:#e6eee8;}
+[data-testid="stDataFrame"],[data-testid="stTable"]{border:1px solid #39443d;border-radius:8px;overflow:hidden;}
+[data-testid="stAlert"]{border-radius:8px;}
+[data-baseweb="tab-list"]{gap:.35rem;border-bottom-color:#39443d;}
+button[role="tab"]{color:#b7c5bb;}
+button[role="tab"][aria-selected="true"]{color:#78c996;border-bottom-color:#55ad7b;}
+[data-testid="stRadio"] label:has(input:checked) div[ data-testid="stMarkdownContainer"]{color:#83d09e;}
+[data-testid="stCheckbox"] label:has(input:checked) div{color:#83d09e;}
+[data-testid="stSlider"] [role="slider"]{background:#55ad7b;border-color:#55ad7b;}
+[data-testid="stProgressBar"]>div>div{background:#55ad7b;}
+.prep-step{display:flex;gap:.75rem;align-items:flex-start;padding:.9rem;margin:.6rem 0;border:1px solid #39443d;border-radius:9px;background:#242b26;}
+.prep-step-number{display:flex;align-items:center;justify-content:center;min-width:1.7rem;height:1.7rem;border-radius:50%;background:#294735;color:#8bd1a4;font-weight:700;}
+.prep-step span{color:#b7c5bb;font-size:.9rem;}
+.prep-flow{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap;padding:1rem;border:1px solid #39443d;border-radius:10px;background:#242b26;}
+.prep-flow-box{flex:1;min-width:115px;text-align:center;padding:.85rem .55rem;border-radius:8px;background:#2b3b30;color:#dcebe0;font-weight:600;font-size:.9rem;}
+.prep-flow-arrow{font-size:1.35rem;color:#78c996;}
+hr{border-color:#39443d!important;}
 </style>
 """, unsafe_allow_html=True)
 
