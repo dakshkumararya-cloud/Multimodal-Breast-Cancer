@@ -47,9 +47,33 @@ p,li,label,.stCaption{color:#c3cec6;}
 .hero{padding:1.45rem 1.6rem;border-radius:12px;background:#242d27;border:1px solid #3b5142;border-left:4px solid #55ad7b;margin-bottom:1.1rem;}
 .hero h1{color:#eff6f0!important}.hero p{color:#b9c9bd!important;margin-bottom:.15rem;}
 .small-muted{color:#a7b5aa;font-size:.88rem}
-.stButton>button,[data-testid="stFormSubmitButton"] button{background:#367e58;color:#fff;border:1px solid #438f65;border-radius:7px;font-weight:600;}
-.stButton>button:hover,[data-testid="stFormSubmitButton"] button:hover{background:#286744;border-color:#55ad7b;color:#fff;}
-button:focus,[data-baseweb="radio"] input:focus-visible{outline-color:#65bd88!important;}
+/* Restrained green gradients: interactive controls only, not the page background. */
+.stButton>button,[data-testid="stFormSubmitButton"] button{
+  background:linear-gradient(135deg,#4b956b 0%,#2f704e 58%,#244f39 100%);
+  color:#f4fbf6;border:1px solid #528b68;border-radius:7px;font-weight:600;
+  box-shadow:0 2px 7px rgba(18,45,29,.22);transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.stButton>button:hover,[data-testid="stFormSubmitButton"] button:hover{
+  background:linear-gradient(135deg,#5aa77a 0%,#367e58 58%,#28583e 100%);
+  border-color:#78bd91;color:#fff;transform:translateY(-1px);
+}
+/* Active Streamlit toggles use a soft green-to-deep-green track. */
+[data-testid="stToggle"] [role="switch"][aria-checked="true"],
+[data-testid="stToggle"] button[aria-checked="true"]{
+  background:linear-gradient(135deg,#65b985 0%,#3d875d 55%,#28563d 100%)!important;
+  border-color:#70b98a!important;
+  box-shadow:0 0 0 1px rgba(101,185,133,.12),0 2px 6px rgba(16,42,27,.24);
+}
+[data-testid="stToggle"] [role="switch"][aria-checked="false"],
+[data-testid="stToggle"] button[aria-checked="false"]{
+  background:#3b443e!important;border-color:#59665d!important;
+}
+[data-testid="stSlider"] [role="slider"]{
+  background:linear-gradient(135deg,#75c995,#347b53)!important;
+  border-color:#78c995!important;box-shadow:0 1px 5px rgba(20,55,34,.28);
+}
+[data-testid="stProgressBar"]>div>div{background:linear-gradient(90deg,#65b985,#347b53);}
+button:focus,[data-baseweb="radio"] input:focus-visible{outline-color:#78c995!important;}
 [data-baseweb="select"]>div,[data-baseweb="input"]>div{background:#242b26;border-color:#46534a;border-radius:7px;color:#e6eee8;}
 [data-baseweb="popover"],[data-baseweb="menu"]{background:#242b26;color:#e6eee8;}
 [data-testid="stDataFrame"],[data-testid="stTable"]{border:1px solid #39443d;border-radius:8px;overflow:hidden;}
