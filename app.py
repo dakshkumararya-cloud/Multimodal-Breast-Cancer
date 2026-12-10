@@ -48,6 +48,11 @@ st.markdown("""
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
   color: #a6b7ac; font-size: .78rem; line-height: 1.45;
 }
+[data-testid="stSidebar"] .nav-heading {
+  color: #69d49a; font-size: .69rem; font-weight: 800;
+  letter-spacing: .075em; text-transform: uppercase;
+  margin: .8rem 0 .28rem;
+}
 [data-testid="stSidebar"] [data-testid="stRadio"] > label { display:none; }
 [data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] {
   gap: .12rem;
@@ -231,34 +236,48 @@ def show_dataset_summary(df, label):
     c.metric("Missing cells", f"{int(df.isna().sum().sum()):,}")
     st.dataframe(df.head(20), use_container_width=True, hide_index=True)
 
-# Single, reliable navigation control. One radio group prevents competing widget states.
+# One radio group, with visual section headings matching the supplied sidebar reference.
 st.sidebar.title("Breast Cancer")
-st.sidebar.caption("Classification")
+st.sidebar.markdown("## Classification")
 st.sidebar.markdown(
-    '<div class="small-muted">Student research prototype · CBIS-DDSM and WDBC</div>',
+    '<div class="small-muted">Student research<br>prototype · CBIS-DDSM and WDBC</div>',
     unsafe_allow_html=True
 )
-PAGES = [
+st.sidebar.markdown('<div class="nav-heading">PROJECT &amp; DATA</div>', unsafe_allow_html=True)
+st.sidebar.markdown('<div class="nav-heading">MODEL EVALUATION</div>', unsafe_allow_html=True)
+st.sidebar.markdown('<div class="nav-heading">EXPLORATORY ANALYSIS</div>', unsafe_allow_html=True)
+st.sidebar.markdown('<div class="nav-heading">METHODOLOGY &amp;<br>RESOURCES</div>', unsafe_allow_html=True)
+
+NAV_LABELS = [
     "Project Overview",
     "Dataset Explorer",
     "Data Preprocessing",
-    "Model Performance",
-    "Model Comparison",
-    "Confusion Matrices & ROC",
-    "Model Validation",
+    "Model Evaluation",
     "Interactive Prediction",
-    "FNA Dataset Analysis",
-    "Methodology & About",
-    "Results & Downloads",
+    "WDBC / FNA Analysis",
+    "Methodology & Limitations",
+    "Downloads & Resources",
 ]
-if "active_page" not in st.session_state or st.session_state.active_page not in PAGES:
-    st.session_state.active_page = "Project Overview"
-page = st.sidebar.radio(
+PAGE_BY_LABEL = {
+    "Project Overview": "Project Overview",
+    "Dataset Explorer": "Dataset Explorer",
+    "Data Preprocessing": "Data Preprocessing",
+    "Model Evaluation": "Model Performance",
+    "Interactive Prediction": "Interactive Prediction",
+    "WDBC / FNA Analysis": "FNA Dataset Analysis",
+    "Methodology & Limitations": "Methodology & About",
+    "Downloads & Resources": "Results & Downloads",
+}
+LABEL_BY_PAGE = {v: k for k, v in PAGE_BY_LABEL.items()}
+if "active_nav_label" not in st.session_state:
+    st.session_state.active_nav_label = "Project Overview"
+selected_label = st.sidebar.radio(
     "Navigation",
-    PAGES,
-    key="active_page",
+    NAV_LABELS,
+    key="active_nav_label",
     label_visibility="collapsed"
 )
+page = PAGE_BY_LABEL[selected_label]
 st.sidebar.divider()
 st.sidebar.caption(
     "For academic and research use only. This prototype is not a medical device "
