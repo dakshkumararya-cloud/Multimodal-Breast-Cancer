@@ -19,7 +19,7 @@ OUTPUT_DIR = BASE_DIR / "outputs"
 GRAPH_DIR = OUTPUT_DIR / "graphs"
 FNA_FILE = DATA_DIR / "fna" / "wdbc.data"
 
-st.set_page_config(page_title="Breast Cancer AI", page_icon="🎗️", layout="wide")
+st.set_page_config(page_title="Breast Cancer Classification", page_icon="🎗️", layout="wide")
 
 st.markdown("""
 <style>
@@ -192,15 +192,15 @@ def show_dataset_summary(df, label):
     st.dataframe(df.head(20), use_container_width=True, hide_index=True)
 
 # Sidebar
-st.sidebar.title("Breast Lesion Analysis Lab")
+st.sidebar.title("Breast Cancer Classification")
 st.sidebar.caption("Student research prototype · CBIS-DDSM and WDBC")
-st.sidebar.markdown("**PROJECT**")
+st.sidebar.markdown("**PROJECT & DATA**")
 project_pages = ["Project Overview", "Dataset Explorer", "Data Preprocessing"]
-st.sidebar.markdown("**MODEL WORKBENCH**")
+st.sidebar.markdown("**MODEL EVALUATION**")
 ml_pages = ["Model Evaluation", "Interactive Prediction"]
 st.sidebar.markdown("**EXPLORATORY ANALYSIS**")
 analysis_pages = ["WDBC / FNA Analysis"]
-st.sidebar.markdown("**PROJECT INFORMATION**")
+st.sidebar.markdown("**METHODOLOGY & RESOURCES**")
 info_pages = ["Methodology & Limitations", "Downloads & Resources"]
 page = st.sidebar.radio(
     "Project navigation",
@@ -614,4 +614,4 @@ elif page == "Methodology & Limitations":
     st.caption("For educational and research use only. Not intended for diagnosis, screening or treatment decisions.")
 
 st.divider()
-st.caption("Breast Lesion Analysis Lab | Student research prototype")
+st.caption("Breast Cancer Classification | Student research project")
