@@ -147,27 +147,23 @@ def show_dataset_summary(df, label):
     c.metric("Missing cells", f"{int(df.isna().sum().sum()):,}")
     st.dataframe(df.head(20), use_container_width=True, hide_index=True)
 
-# Sidebar — grouped navigation to keep the interface compact
+# Simple, single-list navigation — no nested page groups
 st.sidebar.title("🎗️ Breast Cancer AI")
 st.sidebar.caption("Research and educational application")
-
-NAV_GROUPS = {
-    "Project": ["Project Overview", "Dataset Explorer", "Data Preprocessing"],
-    "Model Evaluation": ["Model Performance", "Model Comparison", "Confusion Matrices & ROC", "Model Validation"],
-    "Prediction": ["Interactive Prediction"],
-    "FNA Analysis": ["FNA Dataset Analysis"],
-    "Resources": ["Results & Downloads", "Methodology & About"],
-}
-group = st.sidebar.radio(
-    "Sections",
-    list(NAV_GROUPS.keys()),
-    label_visibility="collapsed",
-)
-page = st.sidebar.radio(
-    "Pages",
-    NAV_GROUPS[group],
-    label_visibility="visible",
-)
+PAGES = [
+    "Project Overview",
+    "Dataset Explorer",
+    "Data Preprocessing",
+    "Model Performance",
+    "Model Comparison",
+    "Confusion Matrices & ROC",
+    "Model Validation",
+    "Interactive Prediction",
+    "FNA Dataset Analysis",
+    "Results & Downloads",
+    "Methodology & About",
+]
+page = st.sidebar.radio("Navigate", PAGES)
 st.sidebar.divider()
 st.sidebar.caption("Educational/research prototype only. Not a medical device. Do not use for diagnosis or treatment decisions.")
 
@@ -223,20 +219,62 @@ elif page == "Dataset Explorer":
 
 elif page == "Data Preprocessing":
     st.title("Data Preprocessing")
-    st.write("This page documents and inspects the saved preprocessing pipelines used by the mammography models. It does not rerun or invent preprocessing steps.")
-    dataset=st.selectbox("Mammography dataset",["MASS","CALC"])
+    st.write("See the actual input records and the values produced after applying the saved preprocessing pipeline. This page demonstrates the transformation rather than displaying implementation code.")
+    dataset = st.selectbox("Choose mammography dataset", ["MASS", "CALC"])
     try:
-        pre=load_preprocessor(dataset)
-        st.success(f"Saved preprocessing pipeline loaded for {dataset}.")
-        st.write("**Pipeline object**")
-        st.code(str(pre),language="text")
-        if hasattr(pre,"transformers_"):
-            for name,transformer,columns in pre.transformers_:
-                with st.expander(f"{name} transformer — {len(columns)} input fields"):
-                    st.write("Input fields:",list(columns))
-                    st.code(str(transformer),language="text")
-        st.caption("The exact preprocessing operations are those stored in the project's serialized pipeline.")
-    except Exception as exc: st.error(f"Could not load preprocessing pipeline: {exc}")
+        pre = load_preprocessor(dataset)
+        raw = train_data(dataset)
+        if raw.empty:
+            st.warning("Training data file is unavailable.")
+        else:
+            # Select only the features expected by the fitted preprocessor.
+            feature_cols = list(pre.feature_names_in_) if hasattr(pre, "feature_names_in_") else (
+                DATASET_CONFIG[dataset]["numeric"] + DATASET_CONFIG[dataset]["categorical"]
+            )
+            raw_features = raw[feature_cols].copy()
+            st.subheader("1. Original data")
+            st.caption(f"{dataset} training split — first 10 records before transformation.")
+            st.dataframe(raw_features.head(10), use_container_width=True, hide_index=True)
+
+            st.subheader("2. Apply the saved preprocessing pipeline")
+            sample_n = min(10, len(raw_features))
+            sample = raw_features.head(sample_n)
+            transformed = pre.transform(sample)
+            if hasattr(transformed, "toarray"):
+                transformed = transformed.toarray()
+            try:
+                output_names = pre.get_feature_names_out()
+            except Exception:
+                output_names = [f"Processed feature {i+1}" for i in range(transformed.shape[1])]
+            transformed_df = pd.DataFrame(transformed, columns=output_names, index=sample.index)
+            st.success(f"Successfully transformed {sample_n} records into {transformed_df.shape[1]} model-ready features.")
+            st.dataframe(transformed_df.round(3), use_container_width=True)
+
+            st.subheader("3. What changed?")
+            left, right = st.columns(2)
+            left.metric("Input columns", f"{raw_features.shape[1]:,}")
+            right.metric("Output columns", f"{transformed_df.shape[1]:,}")
+            summary_rows = []
+            if hasattr(pre, "transformers_"):
+                for name, transformer, columns in pre.transformers_:
+                    if name == "remainder" and transformer == "drop":
+                        continue
+                    summary_rows.append({
+                        "Stage": str(name).replace("_", " ").title(),
+                        "Input fields": ", ".join(map(str, columns)),
+                        "Operation": str(transformer).split("(")[0]
+                    })
+            if summary_rows:
+                st.dataframe(pd.DataFrame(summary_rows), use_container_width=True, hide_index=True)
+            st.markdown("""
+            **How to read this demonstration**
+            - Numerical fields are imputed using the fitted numerical preprocessing steps and standardised.
+            - Categorical fields are imputed using the fitted categorical steps and one-hot encoded.
+            - The fitted pipeline is applied consistently to the selected records; the model receives the transformed feature matrix, not the raw table.
+            """)
+            st.info("The pipeline was fitted during model preparation and is loaded here for inspection. This page applies it to sample training records; it does not refit the pipeline.")
+    except Exception as exc:
+        st.error(f"Could not demonstrate preprocessing: {exc}")
 
 elif page == "Model Performance":
     st.title("Model Performance")
