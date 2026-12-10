@@ -24,7 +24,7 @@ st.set_page_config(page_title="Breast Cancer Classification", page_icon="🎗️
 st.markdown("""
 <style>
 :root {
-  --lab-bg:#1b201d;
+  --lab-bg:#050605;
   --lab-panel:#242b26;
   --lab-panel-soft:#202722;
   --lab-border:#39443d;
@@ -33,9 +33,16 @@ st.markdown("""
   --lab-green:#55ad7b;
   --lab-green-dark:#367e58;
 }
-.stApp,[data-testid="stAppViewContainer"]{background:var(--lab-bg);color:var(--lab-text);}
-[data-testid="stHeader"]{background:rgba(27,32,29,.94);}
-[data-testid="stSidebar"]{background:#202722;border-right:1px solid #354039;}
+/* Near-black canvas with a very restrained forest-green fade near the bottom. */
+.stApp,[data-testid="stAppViewContainer"]{
+  background:linear-gradient(180deg,#050605 0%,#080d09 58%,#102719 100%) fixed!important;
+  color:var(--lab-text);
+}
+[data-testid="stHeader"]{background:rgba(5,6,5,.94);}
+[data-testid="stSidebar"]{
+  background:linear-gradient(180deg,#050605 0%,#090e0a 62%,#102719 100%);
+  border-right:1px solid #263b2d;
+}
 [data-testid="stSidebar"] *{color:#dce7df;}
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] strong{color:#73c493;letter-spacing:.055em;font-size:.78rem;}
 .block-container{padding-top:1.55rem;padding-bottom:2.6rem;max-width:1450px;}
