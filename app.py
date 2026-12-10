@@ -23,17 +23,36 @@ st.set_page_config(page_title="Breast Cancer AI", page_icon="🎗️", layout="w
 
 st.markdown("""
 <style>
-.block-container {padding-top:1.35rem;padding-bottom:2.5rem}
-[data-testid="stMetric"] {background:rgba(128,128,128,.08);border:1px solid rgba(128,128,128,.18);padding:13px 15px;border-radius:12px}
-.hero {padding:1.35rem 1.5rem;border-radius:16px;background:linear-gradient(115deg,rgba(176,76,126,.19),rgba(115,91,174,.12));border:1px solid rgba(176,76,126,.24);margin-bottom:1rem}
-.small-muted {color:gray;font-size:.88rem}
-.prep-step {display:flex; gap:.75rem; align-items:flex-start; padding:.85rem; margin:.55rem 0; border:1px solid rgba(128,128,128,.22); border-radius:12px; background:rgba(128,128,128,.055);}
-.prep-step-number {display:flex; align-items:center; justify-content:center; min-width:1.7rem; height:1.7rem; border-radius:50%; background:rgba(80,130,200,.18); font-weight:700;}
-.prep-step span {color:var(--text-color); opacity:.78; font-size:.9rem;}
-.prep-flow {display:flex; align-items:center; justify-content:space-between; gap:.45rem; flex-wrap:wrap; padding:1rem; border:1px solid rgba(128,128,128,.22); border-radius:12px; background:rgba(128,128,128,.045);}
-.prep-flow-box {flex:1; min-width:115px; text-align:center; padding:.85rem .55rem; border-radius:9px; background:rgba(80,130,200,.12); font-weight:600; font-size:.9rem;}
-.prep-flow-arrow {font-size:1.35rem; opacity:.65;}
-
+:root {--lab-ink:#20364d;--lab-blue:#397fb8;--lab-blue-dark:#286796;}
+.stApp,[data-testid="stAppViewContainer"]{background:#f7fafd;color:var(--lab-ink);}
+[data-testid="stHeader"]{background:rgba(247,250,253,.92);}
+[data-testid="stSidebar"]{background:#eaf3fb;border-right:1px solid #d7e4f0;}
+[data-testid="stSidebar"] *{color:#29445e;}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] strong{color:#397fb8;letter-spacing:.055em;font-size:.78rem;}
+.block-container{padding-top:1.65rem;padding-bottom:2.7rem;max-width:1450px;}
+h1,h2,h3,h4{color:#20364d!important;letter-spacing:-.018em;}
+p,li,label,.stCaption{color:#405970;}
+[data-testid="stMetric"]{background:#fff;border:1px solid #d7e4f0;padding:14px 16px;border-radius:11px;box-shadow:0 2px 8px rgba(39,78,112,.045);}
+[data-testid="stMetricLabel"]{color:#607b94!important;}
+[data-testid="stMetricValue"]{color:#244d70!important;}
+.hero{padding:1.55rem 1.7rem;border-radius:13px;background:linear-gradient(110deg,#e5f1fb 0%,#f5f9fd 72%);border:1px solid #d3e4f3;border-left:5px solid #6ca6d2;margin-bottom:1.1rem;}
+.hero h1{color:#244d70!important}.hero p{color:#526f88!important;margin-bottom:.15rem;}
+.small-muted{color:#647d93;font-size:.88rem}
+.stButton>button,[data-testid="stFormSubmitButton"] button{background:#397fb8;color:#fff;border:1px solid #397fb8;border-radius:8px;font-weight:600;}
+.stButton>button:hover,[data-testid="stFormSubmitButton"] button:hover{background:#286796;border-color:#286796;color:#fff;}
+[data-baseweb="select"]>div,[data-baseweb="input"]>div{background:#fff;border-color:#cbdceb;border-radius:8px;}
+[data-testid="stDataFrame"],[data-testid="stTable"]{border:1px solid #d7e4f0;border-radius:9px;overflow:hidden;}
+[data-testid="stAlert"]{border-radius:9px;}
+[data-baseweb="tab-list"]{gap:.35rem;}
+button[role="tab"]{color:#4d6982;}
+button[role="tab"][aria-selected="true"]{color:#286796;border-bottom-color:#397fb8;}
+.prep-step{display:flex;gap:.75rem;align-items:flex-start;padding:.9rem;margin:.6rem 0;border:1px solid #d7e4f0;border-radius:10px;background:#fff;}
+.prep-step-number{display:flex;align-items:center;justify-content:center;min-width:1.7rem;height:1.7rem;border-radius:50%;background:#e3f0fb;color:#286796;font-weight:700;}
+.prep-step span{color:#58728a;font-size:.9rem;}
+.prep-flow{display:flex;align-items:center;justify-content:space-between;gap:.45rem;flex-wrap:wrap;padding:1rem;border:1px solid #d7e4f0;border-radius:11px;background:#fff;}
+.prep-flow-box{flex:1;min-width:115px;text-align:center;padding:.85rem .55rem;border-radius:8px;background:#eaf3fb;color:#294d6d;font-weight:600;font-size:.9rem;}
+.prep-flow-arrow{font-size:1.35rem;color:#6a91b3;}
+hr{border-color:#dbe6f0!important;}
 </style>
 """, unsafe_allow_html=True)
 
