@@ -49,9 +49,12 @@ st.markdown("""
 h1,h2,h3,h4{color:#edf4ef!important;letter-spacing:-.012em;}
 p,li,label,.stCaption{color:#c3cec6;}
 [data-testid="stMetric"]{
-  background:linear-gradient(180deg,#171b18 0%,#1b2820 58%,#214632 100%);
-  border:1px solid #35483b;padding:14px 16px;border-radius:10px;
-  box-shadow:inset 0 1px 0 rgba(226,245,232,.035),0 3px 10px rgba(0,0,0,.12);
+  /* Keep metric cards predominantly charcoal; green is only a quiet edge accent. */
+  background:linear-gradient(115deg,#101311 0%,#111713 82%,#17221a 100%);
+  border:1px solid #29372e;
+  border-left:2px solid #356b49;
+  padding:14px 16px;border-radius:10px;
+  box-shadow:inset 0 1px 0 rgba(226,245,232,.025),0 3px 10px rgba(0,0,0,.16);
 }
 [data-testid="stMetricLabel"]{color:#a7b5aa!important;}
 [data-testid="stMetricValue"]{color:#e8f2eb!important;}
