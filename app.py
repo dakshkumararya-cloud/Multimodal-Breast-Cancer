@@ -548,42 +548,84 @@ elif page == "FNA Dataset Analysis":
         st.warning("FNA model results are missing. Run train_fna_models.py to generate them.")
 
     st.subheader("Interactive FNA prediction")
-    st.caption("Enter the 30 numerical nuclear measurements. Defaults are dataset medians for demonstration; replace them with valid measurements.")
+    st.caption("Choose a real example from the WDBC dataset or use the synthetic dataset median, then edit any of the 30 measurements before classification.")
+
+    preset = st.selectbox(
+        "Starting example",
+        ["Typical benign example", "Typical malignant example", "Dataset median (synthetic)"],
+        key="fna_example_preset"
+    )
+    if preset == "Typical benign example":
+        preset_rows = fna[fna["diagnosis"] == "Benign"]
+        preset_row = preset_rows.iloc[0]
+    elif preset == "Typical malignant example":
+        preset_rows = fna[fna["diagnosis"] == "Malignant"]
+        preset_row = preset_rows.iloc[0]
+    else:
+        preset_row = fna[numeric].median()
+
     model_choice = st.selectbox("Select trained FNA classifier", list(MODEL_FILES.keys()), key="fna_predict_model")
-    slug = {"Logistic Regression":"logistic_regression","Random Forest":"random_forest","SVM":"svm","K-Nearest Neighbors":"knn","Decision Tree":"decision_tree"}[model_choice]
+    slug = MODEL_FILES[model_choice]
     with st.form("fna_prediction_form"):
         entered = {}
-        medians = fna[numeric].median()
-        for start in range(0, len(numeric), 3):
+        for start_idx in range(0, len(numeric), 3):
             feature_cols = st.columns(3)
-            for col, feature_name in zip(feature_cols, numeric[start:start+3]):
-                entered[feature_name] = col.number_input(feature_name.replace("_"," ").title(), value=float(medians[feature_name]), format="%.5f")
+            for col, feature_name in zip(feature_cols, numeric[start_idx:start_idx+3]):
+                default_value = float(preset_row[feature_name])
+                entered[feature_name] = col.number_input(
+                    feature_name.replace("_"," ").title(),
+                    value=default_value,
+                    format="%.5f",
+                    key=f"fna_input_{preset}_{feature_name}"
+                )
         submitted = st.form_submit_button("Classify FNA sample")
     if submitted:
         model_path = MODEL_DIR / f"fna_{slug}.joblib"
         if model_path.exists():
-            model = joblib.load(model_path)
-            sample = pd.DataFrame([entered], columns=numeric)
-            prediction = int(model.predict(sample)[0])
-            label = "Malignant" if prediction == 1 else "Benign"
-            st.subheader("FNA classification result")
-            if prediction == 1:
-                st.error("Model classification: MALIGNANT")
-            else:
-                st.success("Model classification: BENIGN")
-            st.metric("Selected classifier", model_choice)
-            if hasattr(model, "predict_proba"):
-                probabilities = model.predict_proba(sample)[0]
-                classes = list(model.classes_)
-                if 1 in classes:
-                    probability = float(probabilities[classes.index(1)])
-                    st.metric("Model-estimated malignant-class probability", f"{probability:.1%}")
-                    st.progress(probability)
+            try:
+                model = joblib.load(model_path)
+                sample = pd.DataFrame([[entered[name] for name in numeric]], columns=numeric)
+                prediction = int(model.predict(sample)[0])
+                class_names = {0: "Benign", 1: "Malignant"}
+                predicted_label = class_names.get(prediction, str(prediction))
+
+                st.subheader("FNA classification result")
+                if prediction == 1:
+                    st.error(f"Model classification: {predicted_label.upper()}")
                 else:
-                    st.info("This model does not expose a malignant-class probability.")
-            st.warning("Educational demonstration only. This output is not a diagnosis or calibrated clinical risk estimate.")
+                    st.success(f"Model classification: {predicted_label.upper()}")
+
+                result_cols = st.columns(2)
+                result_cols[0].metric("Selected classifier", model_choice)
+                result_cols[1].metric("Predicted class", predicted_label)
+
+                if hasattr(model, "predict_proba"):
+                    raw_probabilities = model.predict_proba(sample)[0]
+                    model_classes = list(model.classes_)
+                    probability_by_class = {
+                        int(class_label): float(raw_probabilities[index])
+                        for index, class_label in enumerate(model_classes)
+                    }
+                    benign_probability = probability_by_class.get(0)
+                    malignant_probability = probability_by_class.get(1)
+                    if benign_probability is not None and malignant_probability is not None:
+                        prob_cols = st.columns(2)
+                        prob_cols[0].metric("Benign-class probability", f"{benign_probability:.2%}")
+                        prob_cols[1].metric("Malignant-class probability", f"{malignant_probability:.2%}")
+                        st.progress(max(0.0, min(1.0, malignant_probability)))
+                        st.caption("The progress bar represents the model-estimated malignant-class probability.")
+                    else:
+                        st.warning("The saved model's class labels did not contain both expected classes (0 = benign, 1 = malignant).")
+                elif hasattr(model, "decision_function"):
+                    st.info("This classifier provides a decision score rather than class probabilities. The predicted class is shown above; no probability is inferred.")
+                else:
+                    st.info("This classifier does not provide class probabilities. The predicted class is shown above.")
+
+                st.warning("Educational demonstration only. Model probabilities are not calibrated clinical risk estimates and must not be used for diagnosis or treatment.")
+            except Exception as exc:
+                st.error(f"FNA prediction could not be completed: {exc}")
         else:
-            st.error("Saved FNA model not found. Run train_fna_models.py first.")
+            st.error(f"Saved FNA model not found: {model_path.name}")
     st.download_button("Download WDBC dataset CSV",fna.to_csv(index=False).encode(),file_name="wdbc_fna_dataset.csv",mime="text/csv")
 
 elif page == "Results & Downloads":
