@@ -392,11 +392,7 @@ elif page == "Model Evaluation":
         st.error("The stored model-comparison file is missing.")
         st.stop()
 
-    stored_tab, test_tab, matrix_tab = st.tabs([
-        "Stored benchmark",
-        "Held-out test evaluation",
-        "All classifier confusion matrices"
-    ])
+    stored_tab, test_tab = st.tabs(["Stored benchmark", "Held-out test evaluation"])
 
     with stored_tab:
         st.caption(
@@ -458,113 +454,6 @@ elif page == "Model Evaluation":
                 )
             except Exception as exc:
                 st.error(f"Test-set evaluation could not be completed: {exc}")
-
-    with matrix_tab:
-        st.subheader("Confusion matrices for all saved classifiers")
-        st.write(
-            "Generate the ten confusion matrices from the saved MASS and CALC classifiers "
-            "using their corresponding processed held-out test partitions."
-        )
-        st.warning(
-            "These are internal held-out test results, not external clinical validation. "
-            "The positive class is label 1 (malignant)."
-        )
-        matrix_scope = st.selectbox(
-            "Datasets to include",
-            ["Both MASS and CALC", "MASS only", "CALC only"],
-            key="all_cm_scope"
-        )
-        if st.button(
-            "Generate confusion matrices",
-            type="primary",
-            key="generate_all_confusion_matrices"
-        ):
-            selected_datasets = (
-                ["MASS", "CALC"] if matrix_scope == "Both MASS and CALC"
-                else ["MASS"] if matrix_scope == "MASS only"
-                else ["CALC"]
-            )
-            generated = {}
-            try:
-                progress = st.progress(0, text="Evaluating saved classifiers...")
-                total = len(selected_datasets) * len(MODEL_FILES)
-                completed = 0
-                for dataset_name in selected_datasets:
-                    for classifier_name in MODEL_FILES:
-                        _, cm, _, n_records = validation_output(dataset_name, classifier_name)
-                        generated[(dataset_name, classifier_name)] = {
-                            "matrix": cm.tolist(),
-                            "records": n_records
-                        }
-                        completed += 1
-                        progress.progress(
-                            completed / total,
-                            text=f"Evaluated {completed} of {total} classifiers"
-                        )
-                progress.empty()
-                st.session_state["all_classifier_confusion_matrices"] = generated
-                st.session_state["all_classifier_confusion_scope"] = matrix_scope
-                st.success(
-                    f"Generated {len(generated)} confusion matrices from the selected "
-                    "model-ready held-out test partitions."
-                )
-            except Exception as exc:
-                st.session_state.pop("all_classifier_confusion_matrices", None)
-                st.error(f"Confusion-matrix generation could not be completed: {exc}")
-
-        saved_matrices = st.session_state.get("all_classifier_confusion_matrices")
-        saved_scope = st.session_state.get("all_classifier_confusion_scope")
-        if saved_matrices and saved_scope == matrix_scope:
-            matrix_rows = []
-            selected_datasets = (
-                ["MASS", "CALC"] if matrix_scope == "Both MASS and CALC"
-                else ["MASS"] if matrix_scope == "MASS only"
-                else ["CALC"]
-            )
-            for dataset_name in selected_datasets:
-                st.markdown(f"### {dataset_name} — {DATASET_CONFIG[dataset_name]['description']}")
-                classifier_names = list(MODEL_FILES)
-                for start in range(0, len(classifier_names), 2):
-                    display_cols = st.columns(2)
-                    for col, classifier_name in zip(display_cols, classifier_names[start:start + 2]):
-                        item = saved_matrices[(dataset_name, classifier_name)]
-                        cm = np.asarray(item["matrix"], dtype=int)
-                        cm_frame = pd.DataFrame(
-                            cm,
-                            index=["Actual benign", "Actual malignant"],
-                            columns=["Predicted benign", "Predicted malignant"]
-                        )
-                        with col:
-                            st.markdown(f"**{classifier_name}**")
-                            st.caption(f"{item['records']:,} held-out test records")
-                            st.dataframe(
-                                cm_frame.style.background_gradient(cmap="Greens", axis=None).format("{:.0f}"),
-                                use_container_width=True
-                            )
-                        matrix_rows.append({
-                            "Dataset": dataset_name,
-                            "Classifier": classifier_name,
-                            "True negative": int(cm[0, 0]),
-                            "False positive": int(cm[0, 1]),
-                            "False negative": int(cm[1, 0]),
-                            "True positive": int(cm[1, 1]),
-                            "Test records": int(item["records"])
-                        })
-                st.divider()
-
-            matrix_export = pd.DataFrame(matrix_rows)
-            st.download_button(
-                "Download confusion-matrix counts (CSV)",
-                matrix_export.to_csv(index=False).encode("utf-8"),
-                file_name="all_classifier_confusion_matrices.csv",
-                mime="text/csv",
-                key="download_all_confusion_matrices"
-            )
-        else:
-            st.info(
-                "Choose the datasets above and select **Generate confusion matrices** "
-                "to calculate the matrices from the saved classifiers."
-            )
 
 elif page == "Interactive Prediction":
     st.title("Interactive Mammography Prediction")
