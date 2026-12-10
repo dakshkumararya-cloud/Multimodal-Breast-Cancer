@@ -546,10 +546,22 @@ elif page == "FNA Dataset Analysis":
             model = joblib.load(model_path)
             sample = pd.DataFrame([entered], columns=numeric)
             prediction = int(model.predict(sample)[0])
-            probability = float(model.predict_proba(sample)[0,1])
             label = "Malignant" if prediction == 1 else "Benign"
-            st.metric("Model output", label)
-            st.metric("Estimated malignant-class probability", f"{probability:.1%}")
+            st.subheader("FNA classification result")
+            if prediction == 1:
+                st.error("Model classification: MALIGNANT")
+            else:
+                st.success("Model classification: BENIGN")
+            st.metric("Selected classifier", model_choice)
+            if hasattr(model, "predict_proba"):
+                probabilities = model.predict_proba(sample)[0]
+                classes = list(model.classes_)
+                if 1 in classes:
+                    probability = float(probabilities[classes.index(1)])
+                    st.metric("Model-estimated malignant-class probability", f"{probability:.1%}")
+                    st.progress(probability)
+                else:
+                    st.info("This model does not expose a malignant-class probability.")
             st.warning("Educational demonstration only. This output is not a diagnosis or calibrated clinical risk estimate.")
         else:
             st.error("Saved FNA model not found. Run train_fna_models.py first.")
