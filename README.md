@@ -1,4 +1,4 @@
-# Breast Cancer AI — Streamlit Application
+# Breast Cancer Classification — Streamlit Application
 
 This package expands the original research/educational Streamlit interface while retaining the supplied project assets and trained mammography models.
 
