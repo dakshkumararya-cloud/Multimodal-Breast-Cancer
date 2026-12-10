@@ -155,19 +155,26 @@ def show_dataset_summary(df, label):
     st.dataframe(df.head(20), use_container_width=True, hide_index=True)
 
 # Sidebar
-st.sidebar.title("🎗️ Breast Cancer AI")
-st.sidebar.caption("Research and educational application")
+st.sidebar.title("Breast Lesion Analysis Lab")
+st.sidebar.caption("Student research prototype · CBIS-DDSM and WDBC")
 st.sidebar.markdown("**PROJECT**")
-project_pages = ["Project Overview","Dataset Explorer","Data Preprocessing"]
-st.sidebar.markdown("**MACHINE LEARNING**")
-ml_pages = ["Model Performance","Model Validation","Interactive Prediction","Model Comparison"]
-st.sidebar.markdown("**ANALYSIS**")
-analysis_pages = ["Confusion Matrices & ROC","FNA Dataset Analysis","Results & Downloads"]
-st.sidebar.markdown("**INFORMATION**")
-info_pages = ["Methodology & About"]
-page = st.sidebar.radio("Navigate", project_pages + ml_pages + analysis_pages + info_pages, label_visibility="collapsed")
+project_pages = ["Project Overview", "Dataset Explorer", "Data Preprocessing"]
+st.sidebar.markdown("**MODEL WORKBENCH**")
+ml_pages = ["Model Evaluation", "Interactive Prediction"]
+st.sidebar.markdown("**EXPLORATORY ANALYSIS**")
+analysis_pages = ["WDBC / FNA Analysis"]
+st.sidebar.markdown("**PROJECT INFORMATION**")
+info_pages = ["Methodology & Limitations", "Downloads & Resources"]
+page = st.sidebar.radio(
+    "Project navigation",
+    project_pages + ml_pages + analysis_pages + info_pages,
+    label_visibility="collapsed"
+)
 st.sidebar.divider()
-st.sidebar.caption("Educational/research prototype only. Not a medical device. Do not use for diagnosis or treatment decisions.")
+st.sidebar.caption(
+    "For academic and research use only. This prototype is not a medical device "
+    "and must not be used for screening, diagnosis or treatment decisions."
+)
 
 if page == "Project Overview":
     st.markdown('<div class="hero"><h1>🎗️ Breast Cancer Classification</h1><p>Machine-learning analysis of mammography metadata, accompanied by an FNA-derived breast-cancer dataset for exploration.</p></div>', unsafe_allow_html=True)
@@ -210,14 +217,15 @@ elif page == "Dataset Explorer":
             st.write(tr[feature].value_counts(dropna=False).head(20).rename_axis(feature).to_frame("Count"))
         st.download_button(f"Download {key} training CSV",tr.to_csv(index=False).encode(),file_name=f"{key.lower()}_training.csv",mime="text/csv",disabled=tr.empty)
     else:
-        fna=load_fna(); st.subheader("WDBC fine-needle aspiration dataset")
-        show_dataset_summary(fna,"WDBC")
+        fna = load_fna()
+        st.subheader("WDBC / FNA dataset")
+        show_dataset_summary(fna, "WDBC")
         if not fna.empty:
-            diagnosis=st.multiselect("Diagnosis filter",["Benign","Malignant"],default=["Benign","Malignant"])
-            view=fna[fna["diagnosis"].isin(diagnosis)]
-            st.bar_chart(view["diagnosis"].value_counts())
-            st.dataframe(view,use_container_width=True,hide_index=True)
-            st.download_button("Download filtered WDBC CSV",view.to_csv(index=False).encode(),file_name="wdbc_fna_exploration.csv",mime="text/csv")
+            st.caption(
+                "This view provides a compact data preview. Diagnosis distribution and "
+                "feature-level summaries are in WDBC / FNA Analysis."
+            )
+            st.dataframe(fna.head(10), use_container_width=True, hide_index=True)
 
 elif page == "Data Preprocessing":
     st.title("Data Preprocessing")
@@ -325,54 +333,79 @@ elif page == "Data Preprocessing":
     except Exception as exc:
         st.error(f"Could not inspect the saved preprocessing pipeline: {exc}")
 
-elif page == "Model Performance":
-    st.title("Model Performance")
-    results=load_results()
-    if results.empty: st.error("The stored model-comparison file is missing."); st.stop()
-    dataset_filter=st.selectbox("Dataset",["Both","MASS","CALC"])
-    view=results if dataset_filter=="Both" else results[results["Dataset"]==dataset_filter]
-    metric_cols=["Accuracy","Precision","Recall","F1 Score","ROC AUC"]
-    display=view.copy()
-    for col in metric_cols:
-        if col in display: display[col]=display[col].map(metric_pct)
-    st.subheader("Stored evaluation results")
-    st.dataframe(display,use_container_width=True,hide_index=True)
-    st.caption("These values are read from the supplied model-comparison CSV. See Model Validation for metrics recalculated against the supplied held-out test files.")
-    if not view.empty:
-        best=view.loc[view["Accuracy"].idxmax()]
-        a,b,c=st.columns(3); a.metric("Highest stored accuracy",str(best["Model"])); b.metric("Dataset",str(best["Dataset"])); c.metric("Accuracy",metric_pct(best["Accuracy"]))
-    selected=st.selectbox("Compare metric",metric_cols)
-    chart=view.pivot(index="Model",columns="Dataset",values=selected)
-    st.bar_chart(chart)
-    st.subheader("Saved performance plots")
-    graphs={"Accuracy":"accuracy.png","Precision":"precision.png","Recall":"recall.png","F1 Score":"f1_score.png","ROC AUC":"roc_auc.png"}
-    tabs=st.tabs(list(graphs))
-    for tab,(name,filename) in zip(tabs,graphs.items()):
-        with tab:
-            path=GRAPH_DIR/filename
-            if path.exists(): st.image(str(path),use_container_width=True)
-            else: st.info(f"Saved {name} plot not found.")
+elif page == "Model Evaluation":
+    st.title("Model Evaluation")
+    st.write(
+        "Review the stored benchmark results, then recalculate performance for a selected "
+        "classifier on the supplied held-out test set."
+    )
+    results = load_results()
+    if results.empty:
+        st.error("The stored model-comparison file is missing.")
+        st.stop()
 
-elif page == "Model Validation":
-    st.title("Model Validation — Held-out Test Sets")
-    st.write("Recalculates classification metrics by applying each saved model and its saved preprocessing pipeline to the supplied MASS or CALC test partition.")
-    st.warning("This is internal dataset test-set evaluation, not external clinical validation.")
-    dataset=st.selectbox("Dataset",["MASS","CALC"])
-    model_label=st.selectbox("Classifier",list(MODEL_FILES))
-    if st.button("Run test-set validation",type="primary"):
-        try:
-            metrics,cm,roc,n=validation_output(dataset,model_label)
-            st.success(f"Evaluation completed on {n:,} supplied test records.")
-            cols=st.columns(len(metrics))
-            for col,(name,value) in zip(cols,metrics.items()): col.metric(name,metric_pct(value))
-            st.subheader("Confusion matrix")
-            st.dataframe(pd.DataFrame(cm,index=["Actual benign (0)","Actual malignant (1)"],columns=["Predicted benign (0)","Predicted malignant (1)"]),use_container_width=True)
-            if not roc.empty:
-                st.subheader("ROC curve data")
-                st.line_chart(roc.set_index("False positive rate"))
-                st.caption(f"ROC AUC: {metrics.get('ROC AUC',float('nan')):.4f}")
-            st.caption("Positive class is label 1 as encoded in the supplied dataset.")
-        except Exception as exc: st.error(f"Validation could not be completed: {exc}")
+    stored_tab, test_tab = st.tabs(["Stored benchmark", "Held-out test evaluation"])
+
+    with stored_tab:
+        st.caption(
+            "These values are read from the project's saved comparison file. "
+            "They are shown separately from the fresh test-set calculation."
+        )
+        dataset_filter = st.selectbox("Dataset", ["Both", "MASS", "CALC"], key="stored_dataset")
+        view = results if dataset_filter == "Both" else results[results["Dataset"] == dataset_filter]
+        metric_cols = ["Accuracy", "Precision", "Recall", "F1 Score", "ROC AUC"]
+        display = view.copy()
+        for col in metric_cols:
+            if col in display:
+                display[col] = display[col].map(metric_pct)
+        st.dataframe(display, use_container_width=True, hide_index=True)
+
+        selected_metric = st.selectbox("Metric to compare", metric_cols, key="stored_metric")
+        if not view.empty and selected_metric in view.columns:
+            chart = view.pivot(index="Model", columns="Dataset", values=selected_metric)
+            st.bar_chart(chart)
+            best = view.loc[view[selected_metric].idxmax()]
+            a, b, c = st.columns(3)
+            a.metric(f"Highest {selected_metric.lower()}", str(best["Model"]))
+            b.metric("Dataset", str(best["Dataset"]))
+            c.metric("Score", metric_pct(best[selected_metric]))
+
+    with test_tab:
+        st.caption(
+            "This reruns prediction using the saved classifier and its matching saved "
+            "preprocessing pipeline on the supplied test partition."
+        )
+        st.warning(
+            "This is internal held-out test-set evaluation, not independent or external clinical validation."
+        )
+        dataset = st.selectbox("Test dataset", ["MASS", "CALC"], key="test_dataset")
+        model_label = st.selectbox("Classifier", list(MODEL_FILES), key="test_model")
+        if st.button("Run test-set evaluation", type="primary", key="run_test_eval"):
+            try:
+                metrics, cm, roc, n = validation_output(dataset, model_label)
+                st.success(f"Evaluation completed on {n:,} supplied test records.")
+                cols = st.columns(len(metrics))
+                for col, (name, value) in zip(cols, metrics.items()):
+                    col.metric(name, metric_pct(value))
+
+                st.subheader("Confusion matrix")
+                cm_frame = pd.DataFrame(
+                    cm,
+                    index=["Actual benign", "Actual malignant"],
+                    columns=["Predicted benign", "Predicted malignant"]
+                )
+                st.dataframe(cm_frame, use_container_width=True)
+
+                if not roc.empty:
+                    st.subheader("Receiver operating characteristic (ROC)")
+                    st.line_chart(roc.set_index("False positive rate"))
+                    st.caption(f"ROC AUC: {metrics.get('ROC AUC', float('nan')):.4f}")
+                st.caption(
+                    "The positive class is label 1 (malignant) in the supplied datasets. "
+                    "Results depend on the selected dataset, model and decision threshold."
+                )
+            except Exception as exc:
+                st.error(f"Test-set evaluation could not be completed: {exc}")
 
 elif page == "Interactive Prediction":
     st.title("Interactive Mammography Prediction")
@@ -451,37 +484,101 @@ elif page == "Confusion Matrices & ROC":
             st.caption(f"Generated from {n:,} held-out test records. Not external clinical validation.")
         except Exception as exc: st.error(f"Could not generate plots: {exc}")
 
-elif page == "FNA Dataset Analysis":
-    st.title("FNA Dataset Analysis — WDBC")
-    fna=load_fna()
-    if fna.empty: st.error("WDBC data file not found."); st.stop()
-    benign=int((fna.diagnosis=="Benign").sum()); malignant=int((fna.diagnosis=="Malignant").sum())
-    a,b,c=st.columns(3); a.metric("Total records",len(fna)); b.metric("Benign",benign); c.metric("Malignant",malignant)
-    st.bar_chart(fna["diagnosis"].value_counts())
-    numeric=[c for c in fna.columns if c not in ["id","diagnosis"]]
-    feature=st.selectbox("Feature distribution",numeric)
-    st.bar_chart(fna.groupby("diagnosis")[feature].mean())
-    st.subheader("Descriptive statistics by diagnosis")
-    st.dataframe(fna.groupby("diagnosis")[numeric].mean().T.round(3),use_container_width=True)
-    st.info("This section is exploratory. No WDBC/FNA prediction model is included in the supplied project.")
-    st.download_button("Download WDBC dataset CSV",fna.to_csv(index=False).encode(),file_name="wdbc_fna_dataset.csv",mime="text/csv")
+elif page == "WDBC / FNA Analysis":
+    st.title("WDBC / FNA Analysis")
+    st.write(
+        "Explore the Wisconsin Diagnostic Breast Cancer dataset, which contains "
+        "measurements derived from fine-needle aspiration samples."
+    )
+    fna = load_fna()
+    if fna.empty:
+        st.error("The WDBC data file was not found.")
+        st.stop()
 
-elif page == "Results & Downloads":
-    st.title("Results & Downloads")
-    results=load_results()
-    st.subheader("Model comparison results")
-    if not results.empty:
-        st.dataframe(results,use_container_width=True,hide_index=True)
-        st.download_button("Download model comparison CSV",results.to_csv(index=False).encode(),file_name="mammography_model_comparison.csv",mime="text/csv")
-    st.subheader("Saved plots")
-    for name in ["accuracy.png","precision.png","recall.png","f1_score.png","roc_auc.png"]:
-        path=GRAPH_DIR/name
+    benign = int((fna.diagnosis == "Benign").sum())
+    malignant = int((fna.diagnosis == "Malignant").sum())
+    a, b, c = st.columns(3)
+    a.metric("Records", f"{len(fna):,}")
+    b.metric("Benign", f"{benign:,}")
+    c.metric("Malignant", f"{malignant:,}")
+
+    st.subheader("Diagnosis distribution")
+    diagnosis_counts = fna["diagnosis"].value_counts().rename_axis("Diagnosis").to_frame("Records")
+    left, right = st.columns([1, 1])
+    with left:
+        st.bar_chart(diagnosis_counts)
+    with right:
+        st.dataframe(diagnosis_counts, use_container_width=True)
+
+    numeric = [col for col in fna.columns if col not in ["id", "diagnosis"]]
+    feature = st.selectbox("Feature to inspect", numeric)
+    st.subheader(f"{feature.replace('_', ' ').title()} by diagnosis")
+    feature_summary = fna.groupby("diagnosis")[feature].agg(["count", "mean", "median", "std"]).round(3)
+    st.dataframe(feature_summary, use_container_width=True)
+
+    st.subheader("Feature summary")
+    st.caption("Mean values for each numeric feature, grouped by the supplied diagnosis labels.")
+    st.dataframe(fna.groupby("diagnosis")[numeric].mean().T.round(3), use_container_width=True)
+    st.info(
+        "This is descriptive analysis only. The project does not include a trained "
+        "WDBC/FNA classifier or an FNA prediction function."
+    )
+
+elif page == "Downloads & Resources":
+    st.title("Downloads & Resources")
+    st.write(
+        "Download the project datasets and saved evaluation summary used by this application. "
+        "Files are provided as included in the project package."
+    )
+
+    download_options = {
+        "MASS — training records": CLEANED_DIR / DATASET_CONFIG["MASS"]["train"],
+        "MASS — held-out test records": CLEANED_DIR / DATASET_CONFIG["MASS"]["test"],
+        "CALC — training records": CLEANED_DIR / DATASET_CONFIG["CALC"]["train"],
+        "CALC — held-out test records": CLEANED_DIR / DATASET_CONFIG["CALC"]["test"],
+    }
+    for label, path in download_options.items():
         if path.exists():
-            with st.expander(name): st.image(str(path),use_container_width=True)
-    st.caption("Downloads are limited to files already included in the supplied project package.")
+            st.download_button(
+                f"Download {label}",
+                path.read_bytes(),
+                file_name=path.name,
+                mime="text/csv",
+                key=f"download_{path.name}"
+            )
+        else:
+            st.caption(f"{label}: file not available in this deployment.")
 
-elif page == "Methodology & About":
-    st.title("Methodology & About")
+    fna = load_fna()
+    if not fna.empty:
+        st.download_button(
+            "Download WDBC / FNA dataset (CSV)",
+            fna.to_csv(index=False).encode("utf-8"),
+            file_name="wdbc_fna_dataset.csv",
+            mime="text/csv"
+        )
+
+    results = load_results()
+    if not results.empty:
+        st.download_button(
+            "Download stored model comparison (CSV)",
+            results.to_csv(index=False).encode("utf-8"),
+            file_name="mammography_model_comparison.csv",
+            mime="text/csv"
+        )
+
+    st.subheader("Project links")
+    st.markdown(
+        "- [Open the project repository](https://github.com/dakshkumararya-cloud/Multimodal-Breast-Cancer)\n"
+        "- [Open the deployed Streamlit application](https://multimodal-breast-cancer-ux6xwfrxqkgpqnrr4d54q3.streamlit.app/)"
+    )
+    st.caption(
+        "The downloads page contains source data and stored result files only. "
+        "Model evaluation charts and test-set calculations are available under Model Evaluation."
+    )
+
+elif page == "Methodology & Limitations":
+    st.title("Methodology & Limitations")
     st.subheader("Mammography workflow")
     st.markdown("""
     1. Load the supplied cleaned CBIS-DDSM MASS and CALC case-description tables.
@@ -499,4 +596,4 @@ elif page == "Methodology & About":
     st.caption("For educational and research use only. Not intended for diagnosis, screening or treatment decisions.")
 
 st.divider()
-st.caption("Breast Cancer Classification | Educational research prototype")
+st.caption("Breast Lesion Analysis Lab | Student research prototype")
