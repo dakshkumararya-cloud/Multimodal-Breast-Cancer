@@ -7,7 +7,7 @@ The current application has eight sidebar pages:
 - Project Overview
 - Dataset Explorer
 - Data Preprocessing
-- Model Evaluation (stored benchmark and held-out test evaluation tabs)
+- Model Evaluation (stored benchmark, single-model held-out evaluation, and all-classifier confusion-matrix tabs)
 - Interactive Prediction (MASS/CALC metadata only)
 - WDBC / FNA Analysis (descriptive exploration only)
 - Methodology & Limitations
