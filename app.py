@@ -232,7 +232,7 @@ def show_dataset_summary(df, label):
     st.dataframe(df.head(20), use_container_width=True, hide_index=True)
 
 # Sidebar navigation styled to match the original dark-green reference.
-st.sidebar.title("Breast Cancer\\nClassification")
+st.sidebar.title("Breast Cancer\nClassification")
 st.sidebar.caption("Student research prototype · CBIS-DDSM and WDBC")
 
 def set_active_page(key):
