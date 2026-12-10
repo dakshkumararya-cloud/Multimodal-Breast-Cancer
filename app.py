@@ -231,34 +231,39 @@ def show_dataset_summary(df, label):
     c.metric("Missing cells", f"{int(df.isna().sum().sum()):,}")
     st.dataframe(df.head(20), use_container_width=True, hide_index=True)
 
-# Sidebar navigation styled to match the original dark-green reference.
-st.sidebar.title("Breast Cancer\nClassification")
-st.sidebar.caption("Student research prototype · CBIS-DDSM and WDBC")
-
-def set_active_page(key):
-    st.session_state.active_page = st.session_state[key]
-
-def sidebar_section(heading, options, key):
-    st.sidebar.markdown(f'<div class="nav-heading">{heading}</div>', unsafe_allow_html=True)
-    st.sidebar.radio(
-        heading, options, key=key, label_visibility="collapsed",
-        on_change=set_active_page, args=(key,)
-    )
-
-NAV_GROUPS = [
-    ("PROJECT & DATA", ["Project Overview", "Dataset Explorer", "Data Preprocessing"], "nav_project"),
-    ("MODEL EVALUATION", ["Model Performance", "Model Comparison", "Confusion Matrices & ROC", "Model Validation", "Interactive Prediction"], "nav_models"),
-    ("EXPLORATORY ANALYSIS", ["FNA Dataset Analysis"], "nav_fna"),
-    ("METHODOLOGY & RESOURCES", ["Methodology & About", "Results & Downloads"], "nav_resources"),
+# Single, reliable navigation control. One radio group prevents competing widget states.
+st.sidebar.title("Breast Cancer")
+st.sidebar.caption("Classification")
+st.sidebar.markdown(
+    '<div class="small-muted">Student research prototype · CBIS-DDSM and WDBC</div>',
+    unsafe_allow_html=True
+)
+PAGES = [
+    "Project Overview",
+    "Dataset Explorer",
+    "Data Preprocessing",
+    "Model Performance",
+    "Model Comparison",
+    "Confusion Matrices & ROC",
+    "Model Validation",
+    "Interactive Prediction",
+    "FNA Dataset Analysis",
+    "Methodology & About",
+    "Results & Downloads",
 ]
-if "active_page" not in st.session_state:
+if "active_page" not in st.session_state or st.session_state.active_page not in PAGES:
     st.session_state.active_page = "Project Overview"
-for heading, options, key in NAV_GROUPS:
-    sidebar_section(heading, options, key)
-page = st.session_state.active_page
-
+page = st.sidebar.radio(
+    "Navigation",
+    PAGES,
+    key="active_page",
+    label_visibility="collapsed"
+)
 st.sidebar.divider()
-st.sidebar.caption("For academic and research use only. This prototype is not a medical device and must not be used for screening, diagnosis or treatment decisions.")
+st.sidebar.caption(
+    "For academic and research use only. This prototype is not a medical device "
+    "and must not be used for screening, diagnosis or treatment decisions."
+)
 
 if page == "Project Overview":
     st.markdown('<div class="hero"><h1>🎗️ Breast Cancer Classification</h1><p>Machine-learning analysis of mammography metadata, accompanied by an FNA-derived breast-cancer dataset for exploration.</p></div>', unsafe_allow_html=True)
